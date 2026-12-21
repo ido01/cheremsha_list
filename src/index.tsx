@@ -8,6 +8,13 @@ import { ThemeProvider } from 'styles/theme/ThemeProvider'
 import { App } from './app'
 import reportWebVitals from './reportWebVitals'
 
+if (window.location.hostname === 'round.broni.site') {
+    const icon = document.createElement('link')
+    icon.rel = 'icon'
+    icon.href = '/okr-icon64.png'
+    document.head.appendChild(icon)
+}
+
 const container = document.getElementById('root')
 // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 const root = createRoot(container!)

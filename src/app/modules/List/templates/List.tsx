@@ -106,8 +106,6 @@ export const List: React.FC<Props> = ({ place }) => {
     const [scrollLeft, setScrollLeft] = useState(0)
 
     const [currentTime, setCurrentTime] = useState(0)
-    const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
-    const [timerReget, setTimerReget] = useState<ReturnType<typeof setTimeout> | null>(null)
 
     const updateSize = () => {
         let halfWidthInit = window.innerWidth / 5
@@ -124,27 +122,9 @@ export const List: React.FC<Props> = ({ place }) => {
         }
     }
 
-    const getReservations = () => {
-        if (timerReget) {
-            clearTimeout(timerReget)
-        }
-
-        if (date) {
-            dispatch(
-                listsActions.loadTables({
-                    date,
-                    status: filterStatus,
-                    place,
-                })
-            )
-
-            setTimerReget(
-                setTimeout(() => {
-                    getReservations()
-                }, 300000)
-            )
-        }
-    }
+    const refresh = React.useCallback(() => {
+        if (date) dispatch(listsActions.loadTables({ date, status: filterStatus, place }))
+    }, [date, filterStatus, place, dispatch])
 
     const tableIndex = useMemo(() => {
         return data.reduce((acc, table, index) => {
@@ -156,10 +136,6 @@ export const List: React.FC<Props> = ({ place }) => {
     }, [data])
 
     const triggerCurrentTime = () => {
-        if (timer) {
-            clearTimeout(timer)
-        }
-
         const now = new Date()
         const currentMinute = now.getMinutes()
         let currentHour = now.getHours()
@@ -169,12 +145,6 @@ export const List: React.FC<Props> = ({ place }) => {
 
         const currentTime = currentHour * 60 + currentMinute
         setCurrentTime(currentTime)
-
-        setTimer(
-            setTimeout(() => {
-                triggerCurrentTime()
-            }, 60000)
-        )
     }
 
     const handleDoubleClick = () => {
@@ -182,11 +152,34 @@ export const List: React.FC<Props> = ({ place }) => {
     }
 
     useEffect(() => {
-        if (date) {
-            getReservations()
-            triggerCurrentTime()
+        triggerCurrentTime()
+        const timer = window.setInterval(triggerCurrentTime, 60000)
+        return () => clearInterval(timer)
+    }, [])
+
+    useEffect(() => {
+        refresh()
+        let due = Date.now() + 30000
+        const tick = () => {
+            if (
+                document.hidden ||
+                Date.now() < due ||
+                document.querySelector(
+                    '.MuiModal-root:not(.MuiModal-hidden), [role="dialog"]:not([aria-hidden="true"]), dialog[open]'
+                ) ||
+                document.activeElement?.matches('input, textarea, select, [contenteditable=true]')
+            )
+                return
+            due = Date.now() + 30000
+            refresh()
         }
-    }, [date, filterStatus])
+        const timer = window.setInterval(tick, 1000)
+        document.addEventListener('visibilitychange', tick)
+        return () => {
+            clearInterval(timer)
+            document.removeEventListener('visibilitychange', tick)
+        }
+    }, [refresh])
 
     useEffect(() => {
         if (heightItemInit) {
@@ -238,7 +231,7 @@ export const List: React.FC<Props> = ({ place }) => {
         <ListLayout>
             <Backdrop open={open} sx={{ zIndex: 100 }} />
 
-            <ControlBlock />
+            <ControlBlock place={place} refresh={refresh} />
 
             <TablesList top={process.env.REACT_APP_PROJECT_TYPE === 'corp' ? 92 : 72} height={heightItem} data={data} />
 

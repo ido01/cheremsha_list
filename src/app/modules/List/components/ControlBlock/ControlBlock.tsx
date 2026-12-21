@@ -7,14 +7,25 @@ import { useSelector } from 'react-redux'
 
 import { selectCount } from '../../slice/selectors'
 
-export const ControlBlock: React.FC = () => {
+import { OnlineCalls } from './OnlineCalls'
+
+export const ControlBlock: React.FC<{ place?: string; refresh: () => void }> = ({ place, refresh }) => {
+    const venue = window.location.hostname.split('.')[0]
+    const enabled =
+        process.env.REACT_APP_PROJECT_TYPE === 'personal' &&
+        ['round.broni.site', 'hrzn.broni.site'].includes(window.location.hostname) &&
+        venue === place
     const count = useSelector(selectCount)
 
     return (
         <Box
             sx={{
                 display: 'flex',
-                p: 1,
+                px: 1,
+                alignItems: 'center',
+                gap: 1,
+                flexShrink: 0,
+                height: process.env.REACT_APP_PROJECT_TYPE === 'corp' ? 56 : 36,
                 justifyContent: process.env.REACT_APP_PROJECT_TYPE === 'corp' ? 'space-between' : 'center',
                 position: 'relative',
             }}
@@ -28,6 +39,22 @@ export const ControlBlock: React.FC = () => {
                 sx={{
                     display: 'flex',
                     gap: 1,
+                    minWidth: 0,
+                    whiteSpace: 'nowrap',
+                    overflowX: 'auto',
+                    scrollbarWidth: 'none',
+                    '&::-webkit-scrollbar': { display: 'none' },
+                    ...(enabled
+                        ? {
+                              margin: '0 auto',
+                              '@media(max-width:500px)': {
+                                  display: 'grid',
+                                  gridTemplateColumns: 'auto auto',
+                                  gap: '0 6px',
+                                  '& *': { fontSize: '11px!important', lineHeight: '15px!important' },
+                              },
+                          }
+                        : {}),
                 }}
             >
                 <Box>
@@ -50,6 +77,7 @@ export const ControlBlock: React.FC = () => {
                     <Typography variant="body3">{count.tea}</Typography>
                 </Box>
             </Box>
+            {enabled && <OnlineCalls venue={venue} refresh={refresh} />}
         </Box>
     )
 }
