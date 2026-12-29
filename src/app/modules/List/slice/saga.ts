@@ -1,10 +1,12 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import { reservationsActions } from 'app/modules/Reservation/slice'
-import { call, put, takeLeading } from 'redux-saga/effects'
+import { call, put, select, takeLeading } from 'redux-saga/effects'
 import { IReservation, IReservationItem, IReservationReset, ITableItemResponse, ITablesResponse } from 'types/ITable'
 import { request } from 'utils/request'
 
+import { checkPending } from '../pending'
 import { listsActions } from '.'
+import { selectReset } from './selectors'
 
 export function* loadTables(action: PayloadAction<{ date: string; place?: string; status: 'active' | 'deleted' }>) {
     try {
@@ -33,6 +35,11 @@ export function* loadTables(action: PayloadAction<{ date: string; place?: string
 
 export function* createReservation(action: PayloadAction<IReservation>) {
     try {
+        const proceed: boolean = yield call(checkPending, action.payload)
+        if (!proceed) {
+            yield put(listsActions.cancelPendingSave())
+            return
+        }
         const response: ITableItemResponse = yield call(request, `tables/reserv`, {
             method: 'POST',
             data: action.payload,
@@ -48,6 +55,11 @@ export function* createReservation(action: PayloadAction<IReservation>) {
 
 export function* updateReservation(action: PayloadAction<IReservation>) {
     try {
+        const proceed: boolean = yield call(checkPending, action.payload)
+        if (!proceed) {
+            yield put(listsActions.cancelPendingSave())
+            return
+        }
         const response: ITablesResponse = yield call(request, `tables/reserv/${action.payload.id}`, {
             method: 'PATCH',
             data: action.payload,
@@ -66,6 +78,16 @@ export function* updateReservation(action: PayloadAction<IReservation>) {
 
 export function* resetReservation(action: PayloadAction<IReservationReset>) {
     try {
+        const reset: ReturnType<typeof selectReset> = yield select(selectReset)
+        const proceed: boolean = yield call(checkPending, {
+            ...reset.reservation,
+            tid: action.payload.tid,
+            start: action.payload.currentTime,
+        })
+        if (!proceed) {
+            yield put(listsActions.cancelPendingSave())
+            return
+        }
         const response: ITablesResponse = yield call(request, `tables/resetreserv`, {
             method: 'POST',
             data: action.payload,

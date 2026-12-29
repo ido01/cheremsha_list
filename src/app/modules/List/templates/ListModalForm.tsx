@@ -12,7 +12,7 @@ import * as yup from 'yup'
 import { RadioButton } from '../components/RadioButton'
 import { Reserv } from '../constants'
 import { listsActions } from '../slice'
-import { selectForm } from '../slice/selectors'
+import { selectForm, selectModal } from '../slice/selectors'
 
 const minTime = 12 * 60
 const maxTime = 28 * 60
@@ -34,7 +34,7 @@ export const ListModalForm: React.FC = () => {
 
     const { data, status, open } = useSelector(selectForm)
 
-    const [isLoading, setLoading] = useState(false)
+    const isLoading = useSelector(selectModal).status === EStatus.PENDING
     const [table, setTable] = useState<ITable>()
 
     const fetchTables = (date: string) => {
@@ -44,7 +44,6 @@ export const ListModalForm: React.FC = () => {
     }
 
     useEffect(() => {
-        setLoading(false)
         if (open && data.tid) {
             fetchTables(data.date)
         }
@@ -147,7 +146,6 @@ export const ListModalForm: React.FC = () => {
         validateOnChange: true,
         enableReinitialize: true,
         onSubmit: (values) => {
-            setLoading(true)
             if (values.id) {
                 dispatch(
                     listsActions.updateReservation({

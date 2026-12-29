@@ -247,6 +247,10 @@ const slice = createSlice({
         hideEditModal(state) {
             state.form.open = false
         },
+        cancelPendingSave(state) {
+            state.form.status = EStatus.INITIAL
+            state.modal.status = EStatus.INITIAL
+        },
         statusError(state) {
             state.status = EStatus.ERROR
             state.form.status = EStatus.ERROR

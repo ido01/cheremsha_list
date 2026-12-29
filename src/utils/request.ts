@@ -24,7 +24,7 @@ async function checkStatus(response: AxiosResponse) {
     throw response
 }
 
-export async function request(url: string, config?: AxiosRequestConfig) {
+export async function request(url: string, config?: AxiosRequestConfig & { roundBackground?: boolean }) {
     const host = process.env.REACT_APP_API_HOST
     const isDemo = process.env.REACT_APP_PROJECT_TYPE === 'demo'
     return isDemo
@@ -48,6 +48,8 @@ export async function request(url: string, config?: AxiosRequestConfig) {
                   return parseJSON(response)
               })
               .catch(async (data) => {
+                  // Polling failures are shown in the journal panel, once per outage.
+                  if (config?.roundBackground) throw data.response || data
                   const response: any = await checkStatus(data.response)
 
                   return parseJSON(response)

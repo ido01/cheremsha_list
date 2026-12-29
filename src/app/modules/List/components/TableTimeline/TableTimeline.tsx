@@ -5,6 +5,7 @@ import React, { useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { IReservationMapping, ITable, ITableIndex, ITime } from 'types/ITable'
 
+import { PendingMarks } from '../../pending'
 import { listsActions } from '../../slice'
 import { selectDate } from '../../slice/selectors'
 import { curretnTime } from '../../utils'
@@ -238,6 +239,15 @@ export const TableTimeline: React.FC<{
                 ></Box>
             )}
 
+            <PendingMarks
+                tid={table.id}
+                chair={isChairVisible ? chair : 0}
+                width={width}
+                height={heightItem}
+                date={date}
+                places={table.places}
+                compact={table.free}
+            />
             {reservations.map((reservation, index) => (
                 <ReservationItem
                     key={`reservation_${index}`}
